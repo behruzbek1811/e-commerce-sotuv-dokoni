@@ -1,0 +1,44 @@
+# Render Blueprint — NEXORA Full-Stack Electronics Storefront
+# Docs: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: nexora-store
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npx tsx server.ts
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_PASSCODE
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SMS_PROVIDER_API_KEY
+        sync: false
+      - key: SMS_PROVIDER_SENDER
+        value: NEXORA
+      - key: PAYME_MERCHANT_ID
+        sync: false
+      - key: PAYME_SECRET_KEY
+        sync: false
+      - key: CLICK_MERCHANT_ID
+        sync: false
+      - key: CLICK_SERVICE_ID
+        sync: false
+      - key: CLICK_SECRET_KEY
+        sync: false
+      - key: UZCARD_MERCHANT_ID
+        sync: false
+      - key: HUMO_MERCHANT_ID
+        sync: false
+      - key: CARD_GATEWAY_SECRET_KEY
+        sync: false
+      - key: LOGISTICS_API_KEY
+        sync: false

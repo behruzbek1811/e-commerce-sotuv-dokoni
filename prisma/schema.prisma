@@ -1,0 +1,207 @@
+// NEXORA PostgreSQL + Prisma ORM Schema Blueprint
+// Ready for `npx prisma migrate dev` when DATABASE_URL is connected to PostgreSQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum AvailabilityStatus {
+  IN_STOCK
+  LOW_STOCK
+  PRE_ORDER
+  OUT_OF_STOCK
+}
+
+enum DeliveryCarrierType {
+  NEXORA_OWN
+  PARTNER_LOGISTICS
+}
+
+enum PaymentMethod {
+  UZCARD
+  HUMO
+  VISA
+  MASTERCARD
+  PAYME
+  CLICK
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT_SANDBOX
+  CONFIRMED
+  PACKING
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  fullName     String
+  email        String?  @unique
+  phone        String?  @unique
+  passwordHash String?
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
+  reviews      Review[]
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  nameUz      String
+  nameRu      String
+  nameEn      String
+  description String
+  sortOrder   Int       @default(0)
+  products    Product[]
+}
+
+model Product {
+  id                 String             @id @default(cuid())
+  slug               String             @unique
+  sku                String             @unique
+  name               String
+  brand              String
+  categoryId         String
+  category           Category           @relation(fields: [categoryId], references: [id])
+  descriptionUz      String
+  descriptionRu      String
+  descriptionEn      String
+  priceUsd           Float
+  oldPriceUsd        Float?
+  discountPercent    Int                @default(0)
+  stockQuantity      Int                @default(0)
+  rating             Float              @default(5.0)
+  reviewCount        Int                @default(0)
+  warrantyMonths     Int                @default(12)
+  availabilityStatus AvailabilityStatus @default(IN_STOCK)
+  featured           Boolean            @default(false)
+  isNewArrival       Boolean            @default(false)
+  isBestSeller       Boolean            @default(false)
+  isSpecialOffer     Boolean            @default(false)
+  images             Json
+  colors             Json
+  specs              Json
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  reviews            Review[]
+  orderItems         OrderItem[]
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  authorName String
+  rating     Int
+  comment    String
+  verified   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model DeliveryZone {
+  id                String              @id @default(cuid())
+  code              String              @unique
+  nameUz            String
+  nameRu            String
+  nameEn            String
+  carrierType       DeliveryCarrierType
+  carrierName       String
+  feeUsd            Float
+  freeThresholdUsd  Float
+  estimatedDaysText String
+  active            Boolean             @default(true)
+}
+
+model DiscountCode {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  type             String   // PERCENT | FIXED_USD
+  value            Float
+  minOrderUsd      Float    @default(0)
+  active           Boolean  @default(true)
+  usageCount       Int      @default(0)
+  description      String
+  createdAt        DateTime @default(now())
+}
+
+model Order {
+  id                 String        @id @default(cuid())
+  orderNumber        String        @unique
+  trackingNumber     String        @unique
+  userId             String
+  user               User          @relation(fields: [userId], references: [id])
+  status             OrderStatus   @default(PENDING_PAYMENT_SANDBOX)
+  paymentMethod      PaymentMethod
+  paymentMode        String        @default("SANDBOX")
+  paymentReference   String
+  deliveryZoneCode   String
+  deliveryCarrier    String
+  deliveryAddress    String
+  deliveryCity       String
+  recipientName      String
+  recipientPhone     String
+  currency           String        @default("UZS")
+  exchangeRateUsed   Float
+  subtotalUsd        Float
+  discountUsd        Float         @default(0)
+  deliveryFeeUsd     Float         @default(0)
+  totalUsd           Float
+  promoCodeApplied   String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  items              OrderItem[]
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+  productName String
+  colorName   String
+  quantity    Int
+  unitPriceUsd Float
+}
+
+model ExchangeRate {
+  currency  String   @id
+  rateToUsd Float
+  source    String
+  updatedAt DateTime @updatedAt
+}
+
+model SupportTicket {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  topic     String
+  orderRef  String?
+  message   String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  language  String   @default("uz")
+  createdAt DateTime @default(now())
+}
